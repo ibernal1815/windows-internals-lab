@@ -1,20 +1,20 @@
 # Tooling and Methodology
 
-This document explains the tooling used across this lab and the investigative methodology applied to each scenario. It is meant to be read before working through any investigation so the reasoning behind tool selection and workflow decisions is clear.
+This page covers the tools used in this lab and the method I follow in each investigation. Read it before the investigations so the reasoning behind the tool choices and the workflow is clear.
 
-## Investigative Philosophy
+## Approach
 
-Every investigation in this lab starts from a question or an observed condition, not from a predetermined answer. The workflow moves from broad to narrow: establish what is normal for the system, identify what deviates from that baseline, and then work to explain the deviation using evidence rather than assumption.
+Every investigation starts from a question or an observed condition, not from an answer I already have in mind. The work goes from broad to narrow. I establish what normal looks like for the system, find what deviates from it, and explain the deviation with evidence instead of assumption.
 
-The analyst machine is always kept clean and separate from the victim. Tooling does not live on the target. Evidence is collected and brought to the analyst workstation for examination. This discipline is maintained throughout every investigation regardless of the scenario complexity.
+Analysis tooling stays off the victim. Evidence is collected there and moved to the analyst machine for examination. Collection tools such as KAPE are the exception: they are copied to the victim for the length of the investigation and recorded in that investigation's notes. This holds however simple or complex the scenario is.
 
 ## Tooling
 
 ### WinDbg
 
-WinDbg is used for process and memory inspection at the internals level. In this lab it operates in usermode, examining live processes, inspecting memory regions, walking process environment blocks, and analyzing crash dumps. It is the primary tool for understanding what Windows is doing beneath the surface of standard event telemetry.
+WinDbg is used for process and memory inspection at the internals level. In this lab it runs in user mode. I use it to inspect memory regions, walk process environment blocks and analyze crash dumps. It is the main tool for seeing what Windows is doing underneath the standard event telemetry.
 
-Common use cases in this lab:
+Common uses in this lab:
 
 - Inspecting the PEB and TEB of a process under investigation
 - Examining loaded modules and their base addresses
@@ -23,23 +23,23 @@ Common use cases in this lab:
 
 ### Volatility 3
 
-Volatility is used for offline memory image analysis. When a memory acquisition is taken from the victim machine, Volatility provides the primary interface for examining processes, network connections, loaded drivers, registry hives, and injected regions within that image.
+Volatility is used for offline memory image analysis. When I take a memory image from the victim, Volatility is the main way I examine its processes, network connections, loaded drivers, registry hives and injected regions.
 
-Volatility is run on the analyst machine against memory images transferred from the victim. It is never run on the victim directly.
+It runs on the analyst machine against images moved over from the victim. It never runs on the victim.
 
 ### MemProcFS
 
-MemProcFS mounts a memory image as a filesystem, allowing rapid browsing of processes, modules, handles, and registry artifacts without constructing individual plugin commands. It is used alongside Volatility for initial triage of a memory image before narrowing into specific areas of interest.
+MemProcFS mounts a memory image as a file system. That lets me browse processes, modules, handles and registry artifacts without writing a plugin command for each one. I use it alongside Volatility for first-pass triage of an image before narrowing in on specific areas.
 
 ### KAPE
 
-KAPE is used for structured artifact collection from the victim machine. Collection targets are defined before each relevant investigation and documented in `ArtifactCollection/`. KAPE runs on the victim at investigation time, collects the defined targets, and the output is transferred to the analyst machine for examination.
+KAPE handles structured artifact collection from the victim. I define the collection targets before each relevant investigation and document them in `ArtifactCollection/`. KAPE is copied to the victim, run there to collect the defined targets, and the output is moved to the analyst machine.
 
-KAPE is not used for analysis. It is a collection tool only. Analysis of KAPE output is performed on the analyst machine using the appropriate tooling for each artifact type.
+KAPE is a collection tool only. Its output is analyzed on the analyst machine with whatever tool fits each artifact type.
 
 ### Windows Event Viewer and wevtutil
 
-Event logs are examined both through the GUI Event Viewer during live investigation on the victim and through wevtutil for export and offline analysis. Key channels examined across investigations include:
+I read event logs in the Event Viewer GUI during live work on the victim, and export them with wevtutil for offline analysis. The main channels across investigations are:
 
 - Security
 - System
@@ -48,17 +48,17 @@ Event logs are examined both through the GUI Event Viewer during live investigat
 - Microsoft-Windows-TaskScheduler/Operational
 - Microsoft-Windows-WMI-Activity/Operational
 
-Exported logs are transferred to the analyst machine and examined there.
+Exported logs are moved to the analyst machine and examined there.
 
 ### logman and WPR
 
-logman and the Windows Performance Recorder are used to configure and capture ETW traces from the victim machine. ETW sessions are defined per investigation based on the providers relevant to the question being investigated. Traces are captured on the victim and transferred to the analyst machine for analysis.
+logman and the Windows Performance Recorder (WPR) configure and capture ETW traces on the victim. Both are built into Windows, so nothing extra is installed there. I define the ETW session for each investigation based on the providers that matter for the question. Traces are moved to the analyst machine and opened with Windows Performance Analyzer from the ADK.
 
-ETW provider selection and session configuration decisions are documented in `ETW/`.
+Provider selection and session configuration are documented in `ETW/`.
 
 ### Native Windows Utilities
 
-Native utilities are used throughout investigations to gather quick system state information and to corroborate findings from forensic tooling. Key utilities used include:
+I use native utilities to get quick system state and to check what the forensic tools show. The main ones are:
 
 | Utility | Primary Use |
 |---|---|
@@ -67,29 +67,31 @@ Native utilities are used throughout investigations to gather quick system state
 | reg | Registry key and value querying |
 | whoami | Token and privilege inspection |
 | netstat | Active connection and listening port enumeration |
-| wmic | Process, service, and system object querying |
+| Get-CimInstance | Process, service and system object querying from PowerShell |
 | schtasks | Scheduled task enumeration |
 | icacls | Permission inspection on files and directories |
 
+wmic is deprecated and is not enabled by default on recent Windows 11 releases, so I use `Get-CimInstance` for the same queries.
+
 ## Investigation Workflow
 
-Each investigation follows the same general workflow regardless of the specific scenario:
+Each investigation follows the same general workflow, whatever the scenario:
 
 1. Define the question or observed condition that drives the investigation
 2. Revert the victim machine to the appropriate baseline snapshot
 3. Establish a normal system baseline before introducing any condition
 4. Introduce the condition or reproduce the observed behavior
-5. Collect relevant artifacts using KAPE, event log export, and ETW traces as appropriate
+5. Collect relevant artifacts using KAPE, event log export and ETW traces as appropriate
 6. Acquire a memory image if the investigation requires memory analysis
 7. Transfer all collected artifacts to the analyst machine
-8. Examine artifacts on the analyst machine and document findings
-9. Produce a written analysis with supporting evidence references
+8. Examine the artifacts on the analyst machine and document the findings
+9. Write the analysis with references to the supporting evidence
 10. Document takeaways and areas for further investigation
 
-This workflow is reflected in the structure of each investigation folder. Deviations from this workflow are noted in the relevant `InvestigationNotes.md`.
+The structure of each investigation folder follows this workflow. If an investigation departs from it, the departure is noted in that investigation's `InvestigationNotes.md`.
 
 ## Evidence Handling
 
-All evidence collected during an investigation is stored in the `Evidence/` subfolder of the relevant investigation. Raw captures, memory images, and exported logs are excluded from version control when they exceed a practical size for repository storage. In those cases, the `Evidence/` folder contains a manifest describing what was collected, where it was stored locally, and the hash values of each artifact.
+Evidence from an investigation lives in that investigation's `Evidence/` folder. Raw captures, memory images, event logs and ETW traces are kept out of version control by `.gitignore` because of their size, and anything under `Evidence/Raw/` or `Evidence/Exports/` stays local. In their place the `Evidence/` folder holds a manifest that lists what was collected, where it is stored locally and the hash of each artifact.
 
-Screenshots are always included directly in the repository as they are the most accessible form of evidence for a reader following along with the investigation.
+Screenshots are committed to the repository. They are the easiest evidence for a reader to follow.
