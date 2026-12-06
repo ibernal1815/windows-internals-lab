@@ -1,6 +1,6 @@
 # Lab Environment
 
-This document defines the physical and virtual environment used throughout this investigation lab. All investigations documented in this repository were conducted in this environment unless otherwise noted in the individual investigation.
+This page describes the host and the two virtual machines used for every investigation in this repository. If an investigation differs from this setup, it says so in its own notes.
 
 ## Host Workstation
 
@@ -14,32 +14,32 @@ This document defines the physical and virtual environment used throughout this 
 
 ## Virtual Machines
 
-Two virtual machines are used throughout this lab. Both run on the host workstation under VirtualBox and are connected exclusively to a host-only network adapter. Neither machine has access to the internet or any external network. All investigation activity is contained within this isolated environment.
+Both VMs run on the host under VirtualBox and are attached only to a host-only network adapter. While investigations are running, neither machine can reach the internet or any external network, so everything that happens stays inside the lab. A NAT adapter is attached briefly while the machines are built and removed before the baseline snapshots. See `VMSetup.md` for the build steps.
 
 | Machine | OS | RAM | Cores | Role |
 |---|---|---|---|---|
-| Victim | Windows 11 Pro | 8GB | 4 | Instrumented target for investigation scenarios |
-| Analyst | Windows 11 Pro | 8GB | 4 | Clean workstation used for triage and analysis |
+| Victim | Windows 11 Pro | 8GB | 4 | Target for investigation scenarios |
+| Analyst | Windows 11 Pro | 8GB | 4 | Workstation for triage and analysis |
 
 ## Network Configuration
 
-Both virtual machines are attached to a VirtualBox host-only adapter. There is no NAT, no bridged networking, and no external routing of any kind. The host-only adapter allows the two VMs to communicate with each other and with the host workstation for file transfer purposes only.
+Both VMs use a VirtualBox host-only adapter. There is no NAT, no bridged networking and no external routing once the build is finished. The VMs can reach each other and the host, and that link is used only to move files.
 
-This configuration reflects a controlled forensic environment where the investigator operates from a clean machine and examines artifacts collected from the target without risking contamination or external exposure.
+The layout keeps the analysis machine clean and keeps anything from the victim from leaving the lab.
 
 ## Snapshot Strategy
 
-Each virtual machine maintains a baseline snapshot taken immediately after initial OS installation and configuration, before any investigation tooling is installed or any scenarios are run. This baseline is never overwritten.
+Each VM has two baseline snapshots. Neither is ever overwritten.
 
-| Snapshot | Description |
-|---|---|
-| baseline-clean | Taken after OS installation and Windows updates, before any tooling |
-| baseline-configured | Taken after all investigation tooling is installed and configured |
+| Snapshot | Victim | Analyst |
+|---|---|---|
+| `baseline-clean` | Windows 11 Pro installed and fully updated, nothing else | Windows 11 Pro installed and fully updated, nothing else |
+| `baseline-configured` | Guest Additions installed and display configured | All analysis tooling installed and verified working |
 
-Before each investigation scenario, the victim machine is reverted to the appropriate baseline snapshot to ensure a consistent starting state. The analyst machine is not reverted between scenarios unless contamination is suspected.
+Before each scenario I revert the victim to the baseline that fits. That way every investigation starts from the same state. The analyst is not reverted between scenarios unless I suspect contamination.
 
 ## Design Decisions
 
-The analyst and victim machines are kept strictly separated. Tooling lives on the analyst machine. The victim machine is treated as the subject of investigation. This mirrors the separation maintained in real enterprise environments where an investigator collects artifacts from a target system and performs analysis on a dedicated workstation rather than directly on the endpoint.
+The analyst and victim stay strictly separate. Analysis tooling lives on the analyst, and the victim is the subject of the investigation. This follows how an investigator works on a real endpoint: collect artifacts from the target, then analyze them on a dedicated workstation instead of on the endpoint itself.
 
-Full VM configuration details including virtual hardware, adapter settings, and software installed on each machine are documented in `VMSetup.md`.
+Full VM configuration is in `VMSetup.md`. Tool choices and the investigation workflow are in `ToolingAndMethodology.md`.
