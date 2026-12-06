@@ -1,75 +1,108 @@
 # Windows Internals Investigation Lab
 
-This repository documents a structured Windows internals investigation lab built to develop deep analytical skill in examining Windows systems at the process, memory, registry, and event log layers. The work performed here reflects the investigative depth expected at the L2/L3 SOC and digital forensics level.
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Platform: Windows 11](https://img.shields.io/badge/platform-Windows%2011-0078D4)
 
-The lab operates across two isolated virtual machines: an instrumented victim and a clean analyst workstation. No external network access. No third-party monitoring agents on the victim. Investigations rely on what Windows exposes natively and what purpose-built forensics tooling can extract from it.
+A Windows DFIR lab for practicing investigation work at the L2/L3 SOC and forensics level. Each investigation runs on an isolated pair of VMs and is written up from the first observation through to what I took away from it.
 
-## Scope
+The lab is for investigation only. It does not include malware development or red team work.
 
-This is not a malware development lab. It is not a red team lab. The focus is investigative: understanding what happened on a Windows system, why it looks the way it does, and how to reconstruct activity from the artifacts Windows leaves behind.
+## Contents
 
-Topics covered:
+- [What this covers](#what-this-covers)
+- [Lab environment](#lab-environment)
+- [Tooling](#tooling)
+- [Repository structure](#repository-structure)
+- [Investigation structure](#investigation-structure)
+- [Status](#status)
+- [Start here](#start-here)
+- [License](#license)
 
-- Windows internals concepts including process structures, memory layout, handles, tokens, and the user/kernel boundary
-- Deep event log analysis across Security, System, Application, and PowerShell operational channels
-- ETW (Event Tracing for Windows) using raw kernel and usermode providers beyond what standard logging captures
-- Memory forensics including acquisition, analysis with Volatility and MemProcFS, and process and module inspection
-- Artifact collection and triage using KAPE with documented collection targets and output methodology
-- Structured triage playbooks covering process anomalies, privilege escalation, and lateral movement indicators
-- Native Windows investigation using built-in utilities to reconstruct activity without relying on third-party tooling
+## What this covers
+
+- **Windows internals:** how processes, memory and the registry behave during ordinary activity
+- **Event logs:** reading and correlating Windows event logs with native tools
+- **ETW:** capturing and reading Event Tracing for Windows traces
+- **Memory forensics:** acquiring memory and analyzing it with Volatility and MemProcFS
+- **Artifact collection:** triage collection with KAPE
+- **Playbooks:** written triage workflows that another analyst can follow
+- **Native tooling:** answering questions with built-in Windows tools before adding third-party ones
+
+## Lab environment
+
+Two Windows 11 Pro VMs run in VirtualBox on a host-only network with no external routing. The Victim VM has no third-party monitoring agents installed. All analysis tools stay on the Analyst VM, so the Victim remains close to a stock install.
+
+```mermaid
+flowchart LR
+    subgraph HOST["Host-only network, no external access"]
+        V["Victim VM<br/>Windows 11 Pro<br/>8 GB RAM, 4 cores<br/>No third-party agents"]
+        A["Analyst VM<br/>Windows 11 Pro<br/>8 GB RAM, 4 cores<br/>Forensic tools"]
+    end
+    V -- "memory image, logs,<br/>collected artifacts" --> A
+```
+
+| Machine | OS | RAM | Cores | Role |
+|---|---|---|---|---|
+| Victim | Windows 11 Pro | 8 GB | 4 | System under investigation |
+| Analyst | Windows 11 Pro | 8 GB | 4 | Acquisition and analysis |
+
+Full specs and build steps are in [Lab/LabEnvironment.md](Lab/LabEnvironment.md) and [Lab/VMSetup.md](Lab/VMSetup.md).
 
 ## Tooling
 
 | Tool | Purpose |
 |---|---|
-| WinDbg | Process and memory inspection, crash dump analysis, internals exploration |
-| Volatility | Memory image analysis, process and module enumeration, artifact extraction |
-| MemProcFS | Memory forensics with a filesystem interface for rapid artifact browsing |
-| KAPE | Structured artifact collection from live and offline systems |
-| Windows Event Viewer / wevtutil | Event log querying and export |
-| logman / WPR | ETW session configuration and trace capture |
-| tasklist, netstat, sc, reg, whoami, wmic | Native Windows utilities used throughout investigations |
+| WinDbg | Debugging and inspecting kernel and user mode structures |
+| Volatility | Memory image analysis |
+| MemProcFS | Browsing a memory image as a mounted file system |
+| KAPE | Targeted artifact collection and parsing |
+| Event Viewer and `wevtutil` | Reviewing and exporting event logs |
+| `logman` and WPR | Configuring and capturing ETW traces |
+| Native utilities | PowerShell (`Get-CimInstance`, `Get-WinEvent`), `tasklist`, `netstat` |
 
-## Repository Structure
+The reasoning behind these choices is in [Lab/ToolingAndMethodology.md](Lab/ToolingAndMethodology.md).
 
+## Repository structure
+
+```text
+.
+├── Lab/                  Environment specs, VM configuration, tooling methodology, changelog
+├── Investigations/       Write-ups with background, notes, analysis and evidence
+├── Playbooks/            Repeatable triage workflows
+├── ETW/                  ETW provider reference and trace configuration notes
+├── MemoryForensics/      Memory acquisition procedures and Volatility documentation
+├── ArtifactCollection/   KAPE targets, collection methodology and artifact handling
+└── References/           Windows internals concepts, event log field reference, native tool docs
 ```
-Lab/                    Environment specifications, VM configuration, tooling methodology, and changelog
-Investigations/         Structured investigation walkthroughs with background, notes, analysis, and evidence
-Playbooks/              Repeatable triage workflows for common investigation scenarios
-ETW/                    ETW provider reference material and trace configuration notes
-MemoryForensics/        Memory acquisition procedures and Volatility analysis documentation
-ArtifactCollection/     KAPE targets, collection methodology, and artifact handling notes
-References/             Windows internals concepts, event log field reference, and native tool documentation
-```
 
-## Lab Environment
+## Investigation structure
 
-Two virtual machines running in VirtualBox on a single host workstation. Both machines are connected to a host-only network adapter with no external routing. The victim machine receives no hardening beyond a standard enterprise baseline. The analyst machine has no tooling installed on the victim and maintains clean separation throughout each investigation.
+Every investigation uses the same layout, so they can be read and compared quickly.
 
-| Machine | OS | RAM | Cores | Role |
-|---|---|---|---|---|
-| Victim | Windows 11 Pro | 8GB | 4 | Instrumented target |
-| Analyst | Windows 11 Pro | 8GB | 4 | Triage and analysis workstation |
+| File | Contents |
+|---|---|
+| `Background.md` | The question being investigated and why it matters |
+| `InvestigationNotes.md` | Working notes: what I did, in order, with commands |
+| `Analysis.md` | Findings, timeline and interpretation |
+| `Takeaways.md` | A short summary of what I learned and what to check next time |
+| `Evidence/` | Screenshots, exported logs and hashes of collected artifacts |
 
-Host specifications and full VM configuration are documented in `Lab/LabEnvironment.md` and `Lab/VMSetup.md`.
+## Status
 
-## Investigation Structure
+| # | Investigation | Status |
+|---|---|---|
+| 01 | [Application Startup](Investigations/Investigation01_ApplicationStartup/) | Complete |
+| 02 | To be decided | Planned |
 
-Each investigation follows a consistent format:
+<!-- Update this table as investigations are added. Confirm the status of 01 before publishing. -->
 
-- `Background.md` defines the starting question or observed condition
-- `InvestigationNotes.md` documents the live investigative process
-- `Analysis.md` contains findings, interpretations, and supporting evidence references
-- `Takeaways.md` summarizes conclusions and skills reinforced
-- `Evidence/` holds screenshots, captures, and exported artifacts relevant to the investigation
+## Start here
 
-## Starting Point
-
-1. `Lab/LabEnvironment.md`
-2. `Lab/ToolingAndMethodology.md`
-3. `Playbooks/TriageWorkflow.md`
-4. `Investigations/Investigation01_ApplicationStartup`
+1. [Lab/LabEnvironment.md](Lab/LabEnvironment.md) describes the environment and how it is isolated.
+2. [Lab/ToolingAndMethodology.md](Lab/ToolingAndMethodology.md) covers the tools and why I chose them.
+3. [Playbooks/TriageWorkflow.md](Playbooks/TriageWorkflow.md) is the baseline triage process.
+4. [Investigations/Investigation01_ApplicationStartup/](Investigations/Investigation01_ApplicationStartup/) is a full worked investigation.
 
 ## License
 
-This project is licensed under the MIT License. See LICENSE for details.
+Released under the [MIT License](LICENSE).
