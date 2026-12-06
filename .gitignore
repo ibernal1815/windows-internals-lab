@@ -1,53 +1,58 @@
-# OS and editor noise
+# OS and editor files
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# VS Code
+*.lnk
 .vscode/
 *.code-workspace
-
-# Visual Studio
 .vs/
+*.swp
+*~
 
-# Windows shortcut files
-*.lnk
-
-# Logs and captures (often large)
-*.pml
-*.pmc
-*.etl
-*.evtx
-*.cab
+# Memory images and dumps
+*.raw
+*.mem
+*.vmem
 *.dmp
 *.hdmp
 *.mdmp
+
+# Event logs, traces and captures
+*.evtx
+*.etl
+*.pml
+*.pcap
+*.pcapng
 *.wer
+*.cab
 *.log
 
-# Sysmon exports and related artifacts
+# Raw or large evidence folders
+**/Evidence/Raw/
+**/Evidence/Exports/
 Sysmon/Exports/
 Sysmon/Logs/
 
-# Generic evidence folders that may contain large binaries
-**/Evidence/Raw/
-**/Evidence/Exports/
-
-# Archives
-*.zip
-*.7z
-*.rar
-
-# VM artifacts (do not store VM disks in repo)
+# VM and disk images (keep VM disks out of the repo)
+*.vdi
+*.vhd
+*.vhdx
 *.vmdk
 *.vmsd
 *.vmsn
 *.vmx
 *.vmxf
 *.nvram
-*.log
+*.vbox
+*.vbox-prev
 *.ova
 *.ovf
+*.iso
+
+# Archives
+*.zip
+*.7z
+*.rar
 
 # Credentials and secrets
 .env
@@ -59,3 +64,4 @@ Sysmon/Logs/
 # Temporary files
 *.tmp
 *.temp
+*.bak
