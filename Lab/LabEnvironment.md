@@ -9,7 +9,7 @@ This page describes the host and the two virtual machines used for every investi
 | Operating System | Windows 11 Pro |
 | CPU | Intel Core i5-14400F |
 | RAM | 48GB DDR4 |
-| GPU | AMD Radeon RX 7600 |
+| GPU | NVIDIA RTX 5060 |
 | Hypervisor | VirtualBox |
 
 ## Virtual Machines
